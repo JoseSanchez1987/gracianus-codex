@@ -1,5 +1,5 @@
 /* ===================================================================
-   IUS CANONICUM — Interactive Logic
+   GRACIANUS — Interactive Logic
    JSON data loading, real-time search, accordion, canon detail viewer,
    sidebar navigation, responsive menu
    =================================================================== */
