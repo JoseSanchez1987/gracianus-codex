@@ -271,6 +271,41 @@
       margin-bottom: 10px;
     }
 
+    .rotal-tree-mobile-toggle {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--color-navy-dark);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .rotal-tree-mobile-toggle-sub {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--color-slate);
+      margin-top: 2px;
+    }
+
+    .rotal-tree-chevron {
+      flex-shrink: 0;
+      transition: transform var(--transition-fast);
+    }
+
+    .rotal-tree-panel.is-mobile-open .rotal-tree-chevron {
+      transform: rotate(180deg);
+    }
+
     .rotal-tree-all-btn {
       width: 100%;
       display: flex;
@@ -857,6 +892,7 @@
       flex-wrap: wrap;
       gap: 10px;
       padding: 4px 2px;
+      scroll-margin-top: 76px;
     }
 
     .rotal-list-title {
@@ -884,6 +920,7 @@
       padding: 18px 20px;
       transition: all var(--transition-fast);
       box-shadow: var(--shadow-subtle);
+      cursor: pointer;
     }
 
     .rotal-card:hover {
@@ -1023,19 +1060,126 @@
     @media (max-width: 920px) {
       .rotal-split {
         grid-template-columns: 1fr;
+        gap: 14px;
       }
       .rotal-tree-panel {
         position: static;
         max-height: none;
+        padding: 0;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+      }
+      .rotal-tree-heading {
+        display: none;
+      }
+      .rotal-tree-mobile-toggle {
+        display: flex;
+      }
+      .rotal-tree-body {
+        display: none;
+        margin-top: 8px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-light);
+        border-radius: var(--radius-lg);
+        padding: 12px;
+        box-shadow: var(--shadow-card);
+      }
+      .rotal-tree-panel.is-mobile-open .rotal-tree-body {
+        display: block;
       }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 768px) {
+      .rotal-toolbar {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .rotal-search-row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .rotal-search-input-wrap {
+        flex: 1 1 100%;
+      }
+      .rotal-search-input {
+        font-size: 16px;
+      }
+      .rotal-select {
+        flex: 1 1 auto;
+        min-height: 38px;
+      }
+      .rotal-reset-btn {
+        min-height: 38px;
+      }
+      .rotal-quick-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .rotal-quick-chips::-webkit-scrollbar {
+        display: none;
+      }
+      .rotal-quick-chip {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 6px 12px;
+      }
       .rotal-detail-card {
-        padding: 20px 18px 28px;
+        padding: 18px 16px 28px;
+        scroll-margin-top: 76px;
+      }
+      .rotal-detail-topbar {
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .rotal-detail-close {
+        padding: 8px 12px;
+        font-size: 0.82rem;
+      }
+      .rotal-detail-title {
+        font-size: 1.55rem;
+      }
+      .rotal-cita-box {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .rotal-copy-btn {
+        width: 100%;
+        padding: 9px 14px;
       }
       .rotal-sumario-box {
         padding: 14px 16px;
+        margin: 16px 0 22px;
+      }
+      .rotal-sumario-links {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .rotal-fulltext-para {
+        font-size: 1.04rem;
+        line-height: 1.75;
+      }
+      .rotal-card {
+        padding: 15px 15px;
+      }
+      .rotal-card-top {
+        flex-direction: column;
+        gap: 6px;
+      }
+      .rotal-card-title {
+        font-size: 1.15rem;
+      }
+      .rotal-card-actions {
+        width: 100%;
+      }
+      .rotal-open-btn {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 9px 12px;
       }
     }
   </style>
@@ -1240,13 +1384,24 @@
       <!-- Split View -->
       <div class="rotal-split">
         <!-- Nivel 1: Árbol de Capítulos de Nulidad -->
-        <aside class="rotal-tree-panel" aria-label="Capítulos de nulidad">
-          <h3 class="rotal-tree-heading">Capítulos de nulidad</h3>
-          <button type="button" class="rotal-tree-all-btn active" id="rotalAllBtn" data-cap="">
-            <span>Todas las sentencias</span>
-            <span class="rotal-count-pill" id="rotalTotalCount">0</span>
+        <aside class="rotal-tree-panel" id="rotalTreePanel" aria-label="Capítulos de nulidad">
+          <button type="button" class="rotal-tree-mobile-toggle" id="rotalTreeMobileToggle" aria-expanded="false">
+            <span>
+              📂 Capítulos de nulidad
+              <span class="rotal-tree-mobile-toggle-sub" id="rotalTreeMobileLabel">Mostrando: Todas las sentencias</span>
+            </span>
+            <svg class="rotal-tree-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
           </button>
-          <div id="rotalTreeContainer"></div>
+          <div class="rotal-tree-body" id="rotalTreeBody">
+            <h3 class="rotal-tree-heading">Capítulos de nulidad</h3>
+            <button type="button" class="rotal-tree-all-btn active" id="rotalAllBtn" data-cap="">
+              <span>Todas las sentencias</span>
+              <span class="rotal-count-pill" id="rotalTotalCount">0</span>
+            </button>
+            <div id="rotalTreeContainer"></div>
+          </div>
         </aside>
 
         <!-- Nivel 3 (Detail) + Nivel 2 (List) -->
@@ -1255,7 +1410,7 @@
           <article class="rotal-detail-card" id="rotalDetailCard" aria-live="polite"></article>
 
           <!-- Nivel 2: Lista de sentencias -->
-          <div class="rotal-list-header">
+          <div class="rotal-list-header" id="rotalListHeader">
             <div>
               <h3 class="rotal-list-title" id="rotalListTitle">Todas las sentencias</h3>
               <p class="rotal-list-subtitle" id="rotalListSubtitle">Cargando base de jurisprudencia rotal…</p>

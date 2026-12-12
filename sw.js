@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracianus-v34';
+const CACHE_NAME = 'gracianus-v35';
 
 // Relative URLs resolved against sw.js scope (works both in local dev and GitHub Pages subdirectory).
 const SCOPE_URL = './';

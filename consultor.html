@@ -345,12 +345,77 @@
       cursor: not-allowed;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 768px) {
+      .consultor-page {
+        gap: 14px;
+      }
+      .consultor-title {
+        font-size: 1.65rem;
+      }
+      .consultor-subtitle {
+        font-size: 0.89rem;
+      }
+      .consultor-notice {
+        padding: 10px 12px;
+        font-size: 0.79rem;
+      }
+      .consultor-examples {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .consultor-examples::-webkit-scrollbar {
+        display: none;
+      }
+      .consultor-example-btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 7px 13px;
+        font-size: 0.79rem;
+      }
       .consultor-messages {
-        padding: 16px 14px;
+        padding: 14px 12px;
+        min-height: 240px;
+        max-height: 55vh;
+        gap: 12px;
       }
       .consultor-msg {
         padding: 13px 14px;
+        font-size: 0.91rem;
+        line-height: 1.65;
+      }
+      .consultor-msg--user {
+        max-width: 92%;
+      }
+      .consultor-msg--model h3 {
+        font-size: 1.15rem;
+      }
+      .consultor-composer {
+        padding: 12px;
+      }
+      .consultor-textarea {
+        font-size: 16px;
+        min-height: 68px;
+        padding: 10px 12px;
+      }
+      .consultor-composer-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .consultor-meta-hint {
+        font-size: 0.74rem;
+      }
+      .consultor-actions {
+        width: 100%;
+      }
+      .consultor-clear-btn,
+      .consultor-send-btn {
+        flex: 1 1 auto;
+        min-height: 42px;
+        text-align: center;
       }
     }
   </style>

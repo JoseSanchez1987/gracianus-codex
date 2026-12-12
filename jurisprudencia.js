@@ -33,6 +33,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- DOM Refs ---
   const rotalPage = document.querySelector('.rotal-page');
+  const treePanel = document.getElementById('rotalTreePanel');
+  const treeMobileToggle = document.getElementById('rotalTreeMobileToggle');
+  const treeMobileLabel = document.getElementById('rotalTreeMobileLabel');
+  const listHeader = document.getElementById('rotalListHeader');
   const treeContainer = document.getElementById('rotalTreeContainer');
   const allBtn = document.getElementById('rotalAllBtn');
   const totalCountEl = document.getElementById('rotalTotalCount');
@@ -146,6 +150,35 @@ document.addEventListener('DOMContentLoaded', () => {
     quickChips.forEach(chip => {
       chip.classList.toggle('active', chip.dataset.quickCap === state.capitulo);
     });
+    if (treeMobileLabel) {
+      if (state.capitulo && capMap.has(state.capitulo)) {
+        const c = capMap.get(state.capitulo);
+        treeMobileLabel.textContent = `Filtro: ${c.titulo} (${c.canon_label})`;
+      } else if (state.canon) {
+        treeMobileLabel.textContent = `Filtro: Canon ${state.canon}`;
+      } else {
+        treeMobileLabel.textContent = 'Mostrando: Todas las sentencias';
+      }
+    }
+  }
+
+  function closeMobileTreeAndScrollToList() {
+    if (window.innerWidth <= 920) {
+      if (treePanel) treePanel.classList.remove('is-mobile-open');
+      if (treeMobileToggle) treeMobileToggle.setAttribute('aria-expanded', 'false');
+      if (listHeader) {
+        setTimeout(() => {
+          listHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+  }
+
+  if (treeMobileToggle && treePanel) {
+    treeMobileToggle.addEventListener('click', () => {
+      const open = treePanel.classList.toggle('is-mobile-open');
+      treeMobileToggle.setAttribute('aria-expanded', String(open));
+    });
   }
 
   function renderTree() {
@@ -211,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
         syncQuickChips();
         renderTree();
         renderList();
+        closeMobileTreeAndScrollToList();
       });
     });
   }
@@ -534,6 +568,13 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     }).join('');
 
+    cardsList.querySelectorAll('.rotal-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button, a')) return;
+        renderDetail(card.dataset.id);
+      });
+    });
+
     cardsList.querySelectorAll('[data-open-id]').forEach(btn => {
       btn.addEventListener('click', () => renderDetail(btn.dataset.openId));
     });
@@ -570,6 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
       syncQuickChips();
       renderTree();
       renderList();
+      closeMobileTreeAndScrollToList();
     });
   }
 
@@ -582,6 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
       syncQuickChips();
       renderTree();
       renderList();
+      closeMobileTreeAndScrollToList();
     });
   });
 
