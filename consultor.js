@@ -195,7 +195,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (statusHint && typeof data.remaining === 'number') {
-        statusHint.textContent = `Modelo: ${data.model || 'Gemini Flash'} · Consultas restantes esta hora: ${data.remaining}`;
+        const providerNames = {
+          gemini: 'Gemini',
+          mistral: 'Mistral',
+          cerebras: 'Cerebras'
+        };
+        const providerLabel = providerNames[data.provider] || (
+          String(data.model || '').toLowerCase().includes('mistral') ? 'Mistral' : 'Gemini'
+        );
+        statusHint.textContent = `Powered by ${providerLabel} · Consultas restantes esta hora: ${data.remaining}`;
       }
     } catch (err) {
       loadingEl.classList.add('consultor-msg--error');
