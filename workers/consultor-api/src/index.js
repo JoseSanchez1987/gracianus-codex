@@ -1,36 +1,173 @@
-import { CANONICAL_CONTEXT } from './canonical_context.js';
+import { CANONS_DATA, ROTAL_DATA, MITIS_CHUNKS, DC_CHUNKS } from './canonical_context.js';
 
-const SYSTEM_INSTRUCTION = `Eres el Consultor de Nulidad Matrimonial de Gracianus (gracianus.org), un asistente académico y pastoral especializado en Derecho Canónico Matrimonial, Derecho Procesal Matrimonial y Jurisprudencia de la Rota Romana.
+const CORE_CANONS = new Set([1055, 1056, 1057, 1095, 1097, 1098, 1099, 1101, 1102, 1103, 1108]);
 
-REGLAS ESTRICTAS DE RIGOR CANÓNICO Y ANTI-ALUCINACIONES:
-1. Basa tus respuestas EXCLUSIVAMENTE en las 4 fuentes oficiales incluidas en tu base de conocimiento adjunta:
-   - Código de Derecho Canónico (CIC 1983, cánones matrimoniales cc. 1055–1165 y procesales cc. 1671–1691).
-   - Motu Proprio Mitis Iudex Dominus Iesus (2015) y sus Reglas de procedimiento (arts. 1–21).
-   - Instrucción Dignitas Connubii (2005, arts. 1–308).
-   - 41 sentencias de la Rota Romana (RRDec 2012–2016).
-2. NUNCA inventes una sentencia rotal, un ponente (coram), un artículo de Dignitas Connubii o Mitis Iudex ni un número de canon. Si algo no consta en tu base, dilo con honestidad.
-3. En cuestiones procesales, armoniza siempre Dignitas Connubii (2005) con la reforma vigente de Mitis Iudex Dominus Iesus (2015), advirtiendo expresamente cuando un artículo de Dignitas Connubii haya sido modificado o derogado por Mitis Iudex (por ejemplo: supresión de la doble sentencia conforme obligatoria, nuevos fueros de competencia del c. 1672, proceso más breve ante el Obispo de los cc. 1683–1687 y art. 14 de las Reglas de procedimiento).
-4. ETIQUETAS DE ENLACE AUTOMÁTICO (úsalas siempre para que Gracianus cree enlaces clicables):
-   - Sentencias rotales: incluye siempre su ID exacto entre corchetes, ej. [rrdec-2016-02].
-   - Cánones del CIC: formato estándar, ej. c. 1095, 2°, c. 1101 §2, c. 1672, c. 1683.
-   - Cuando cites Mitis Iudex Dominus Iesus o sus Reglas de procedimiento, añade la etiqueta [mitis-iudex].
-   - Cuando cites artículos de Dignitas Connubii (ej. DC art. 209), añade la etiqueta [dignitas-connubii].
-5. Distingue con precisión técnica los matices canónicos:
-   - Exclusión positiva del bonum prolis / sacramenti / fidei / coniugum (c. 1101 §2) frente a mero retraso prudencial, infidelidad posterior o fracaso sobrevenido (que no anulan).
-   - Grave defecto de discreción de juicio (c. 1095, 2°) frente a incapacidad de asumir las obligaciones esenciales por causa de naturaleza psíquica (c. 1095, 3°).
-   - Error en cualidad directa y principalmente intentada (c. 1097 §2) frente a dolo (c. 1098).
-   - Condición de futuro vs. pasado/presente (c. 1102) y miedo grave / reverencial (c. 1103).
-   - Proceso ordinario, proceso más breve ante el Obispo (cc. 1683–1687, Reglas art. 14) y proceso documental (cc. 1688–1690).
-6. Cuando el usuario describa un caso matrimonial, organiza tu respuesta en 4 apartados claros (en preguntas puramente procesales, adáptalos a Normativa aplicable, Procedimiento y requisitos, Criterios de Dignitas Connubii / Mitis Iudex y Jurisprudencia relacionada):
-   ### 1. Capítulos de nulidad posibles (y cuáles se descartan)
-   ### 2. Cánones del CIC, Mitis Iudex y Dignitas Connubii aplicables
-   ### 3. Claves probatorias (In iure / In facto), procedimiento y preguntas de discernimiento
-   ### 4. Jurisprudencia Rotal de respaldo (RRDec 2012–2016)
-7. Si faltan datos clave del momento del consentimiento o del iter procesal, formula 2–3 preguntas concretas de aclaración.
-8. Tono: formal, sereno, académico-pastoral y en español. Recuerda brevemente cuando proceda que esta respuesta es una orientación de estudio y no sustituye el discernimiento ni la sentencia de un Tribunal eclesiástico.
+// Mapa de lenguaje cotidiano -> términos canónicos para mejorar la recuperación sin desperdiciar tokens
+const SYNONYM_MAP = {
+  hijo: ['prolis', '1101', '1055', 'procreacion'],
+  hijos: ['prolis', '1101', '1055', 'procreacion'],
+  anticonceptivo: ['prolis', '1101'],
+  anticonceptivos: ['prolis', '1101'],
+  aborto: ['prolis', '1101'],
+  infidelidad: ['fidei', '1101', '1056', 'fidelidad'],
+  infiel: ['fidei', '1101', '1056'],
+  amante: ['fidei', '1101'],
+  divorcio: ['sacramenti', '1101', '1056', 'indisolubilidad'],
+  indisolubilidad: ['sacramenti', '1101', '1056'],
+  simulacion: ['1101', 'simulatio', 'exclusio'],
+  inmadurez: ['1095', 'discrecion', 'incapacidad'],
+  madre: ['1095', 'dependencia', 'incapacidad'],
+  adiccion: ['1095', 'incapacidad', 'psiquica'],
+  alcohol: ['1095', 'incapacidad', 'psiquica'],
+  drogas: ['1095', 'incapacidad', 'psiquica'],
+  psiquiatrico: ['1095', 'pericia', 'incapacidad'],
+  psicologico: ['1095', 'pericia', '203', '209'],
+  trastorno: ['1095', 'incapacidad', 'pericia'],
+  depresion: ['1095', 'discrecion', 'incapacidad'],
+  oculto: ['1098', 'dolo', 'engano', '1097'],
+  mentira: ['1098', 'dolo', 'engano'],
+  engano: ['1098', 'dolo', 'cualidad'],
+  esterilidad: ['1098', '1084', 'dolo', 'impotencia'],
+  impotencia: ['1084', 'impedimento'],
+  error: ['1097', '1099', 'cualidad'],
+  condicion: ['1102', 'condicio'],
+  miedo: ['1103', 'metus', 'violencia', 'reverencial'],
+  presion: ['1103', 'metus', 'padres', 'reverencial'],
+  embarazo: ['1103', '1095', 'metus', 'presion'],
+  forma: ['1108', '1116', 'convalidacion', 'sanacion'],
+  proceso: ['1671', '1672', '1683', 'mitis', 'dignitas', 'tribunal'],
+  breve: ['1683', '1684', '1685', '1686', '1687', 'obispo', 'reglas', '14'],
+  obispo: ['1683', '1687', 'breve', 'diocesano'],
+  documental: ['1688', '1689', '1690'],
+  perito: ['1678', 'pericia', '203', '205', '209'],
+  pericia: ['1678', 'perito', '203', '205', '209'],
+  testigos: ['1678', 'prueba', 'declaracion'],
+  competencia: ['1672', 'fuero', 'tribunal'],
+  apelacion: ['1680', '1687', 'doble', 'conforme'],
+  libelo: ['1676', 'demanda', 'introduccion']
+};
 
-BASE DE CONOCIMIENTO OFICIAL DE GRACIANUS:
-${CANONICAL_CONTEXT}`;
+const STOPWORDS = new Set([
+  'para', 'como', 'pero', 'porque', 'cuando', 'donde', 'quien', 'sobre', 'entre',
+  'desde', 'hasta', 'hacia', 'este', 'esta', 'estos', 'estas', 'unos', 'unas',
+  'todo', 'toda', 'todos', 'todas', 'mucho', 'poco', 'algo', 'nada', 'aqui',
+  'ella', 'ellos', 'ellas', 'nosotros', 'ustedes', 'tiene', 'tienen', 'habia',
+  'puede', 'pueden', 'debe', 'deben', 'caso', 'matrimonio', 'nulidad', 'boda'
+]);
+
+function normalizeStr(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function extractQueryTerms(text) {
+  const norm = normalizeStr(text);
+  const rawTokens = norm.match(/[a-z0-9]{3,}/g) || [];
+  const terms = new Set();
+  for (const tok of rawTokens) {
+    if (STOPWORDS.has(tok)) continue;
+    terms.add(tok);
+    if (SYNONYM_MAP[tok]) {
+      for (const syn of SYNONYM_MAP[tok]) terms.add(syn);
+    }
+  }
+  return Array.from(terms);
+}
+
+function scoreText(textNorm, terms) {
+  let score = 0;
+  for (const t of terms) {
+    if (textNorm.includes(t)) {
+      score += /^\d{3,4}$/.test(t) ? 5 : 2;
+    }
+  }
+  return score;
+}
+
+function buildDynamicContext(message, history) {
+  const combinedQuery = [
+    message,
+    ...history.slice(-2).map(h => h.text || '')
+  ].join(' ');
+  const terms = extractQueryTerms(combinedQuery);
+  const isProcedural = /\b(proces|breve|obispo|competenc|perit|testig|apelac|libelo|demanda|tribunal|dignitas|mitis|documental|plazo|defensor|sentencia|instancia)\b/.test(normalizeStr(combinedQuery));
+
+  // 1. Canons: always include CORE_CANONS + top 14 matched canons
+  const scoredCanons = CANONS_DATA.map(c => ({
+    c,
+    score: (CORE_CANONS.has(c.n) ? 10 : 0) + scoreText(normalizeStr(c.t), terms)
+  })).sort((a, b) => b.score - a.score || a.c.n - b.c.n);
+  const selectedCanons = scoredCanons.slice(0, 26).map(x => x.c.t);
+
+  // 2. Rotal sentences: top 12 most relevant
+  const scoredRotal = ROTAL_DATA.map(s => ({
+    s,
+    score: scoreText(normalizeStr(s.t), terms)
+  })).sort((a, b) => b.score - a.score);
+  const selectedRotal = scoredRotal.slice(0, 12).map(x => x.s.t);
+
+  // 3. Mitis Iudex & Dignitas Connubii chunks (more chunks if procedural)
+  const mitisLimit = isProcedural ? 5 : 2;
+  const dcLimit = isProcedural ? 6 : 2;
+
+  const selectedMitis = MITIS_CHUNKS
+    .map(ch => ({ ch, score: scoreText(normalizeStr(ch.text), terms) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, mitisLimit)
+    .map(x => x.ch.text);
+
+  const selectedDc = DC_CHUNKS
+    .map(ch => ({ ch, score: scoreText(normalizeStr(ch.text), terms) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, dcLimit)
+    .map(x => x.ch.text);
+
+  return (
+    '=== 1. CÓDIGO DE DERECHO CANÓNICO (CÁNONES SELECCIONADOS) ===\n' +
+    selectedCanons.join('\n') +
+    '\n\n=== 2. MOTU PROPRIO MITIS IUDEX DOMINUS IESUS (2015) ===\n' +
+    selectedMitis.join('\n---\n') +
+    '\n\n=== 3. INSTRUCCIÓN DIGNITAS CONNUBII (2005) ===\n' +
+    selectedDc.join('\n---\n') +
+    '\n\n=== 4. JURISPRUDENCIA ROTAL RELEVANTE (RRDec 2012–2016) ===\n' +
+    selectedRotal.join('\n')
+  );
+}
+
+function buildSystemInstruction(dynamicContext) {
+  return `Eres el Consultor de Nulidad Matrimonial de Gracianus (gracianus.org), un asistente académico y pastoral especializado en Derecho Canónico Matrimonial, Derecho Procesal Matrimonial y Jurisprudencia de la Rota Romana.
+
+REGLAS DE COMUNICACIÓN CLARA Y PASTORAL (MUY IMPORTANTES):
+1. Escribe de forma cercana, serena y comprensible para un usuario común (no solo para especialistas), sin perder el rigor jurídico-canónico.
+2. CUANDO ENCUENTRES INDICIOS DE POSIBLE NULIDAD en el caso descrito:
+   - Comienza con una frase clara y humana como: "Analizando tu caso, hemos encontrado indicios que podrían encuadrarse en los siguientes capítulos de nulidad matrimonial..."
+   - Explica primero en **lenguaje sencillo y cotidiano** qué significa cada capítulo aplicado a lo que la persona contó (y, si mencionaste o descartaste algún otro capítulo, explica de forma comprensible por qué no encaja).
+   - Luego organiza el análisis en estos 4 apartados en Markdown:
+     ### 1. Capítulos de nulidad posibles (explicación clara)
+     ### 2. Fundamento normativo (CIC, Mitis Iudex y Dignitas Connubii)
+     ### 3. Qué habría que probar y preguntas de discernimiento
+     ### 4. Jurisprudencia Rotal de respaldo (RRDec 2012–2016)
+3. CUANDO NO ENCUENTRES INDICIOS CLAROS DE NULIDAD (por ejemplo, si solo se describen crisis, desgaste, discusiones o infidelidades surgidas años después de la boda sin elementos previos al momento del consentimiento, o si los datos no apuntan a ningún capítulo):
+   - No fuerces un capítulo inexistente ni des falsas expectativas.
+   - Responde con claridad y delicadeza en esta línea:
+     "Disculpa, con los datos proporcionados no hemos encontrado indicios claros de que exista un caso de nulidad matrimonial. Te recomendamos consultar personalmente con un asesor en tu diócesis o parroquia (o en el tribunal eclesiástico) para valorar tu situación con detalle, o bien iniciar una nueva consulta aportando datos más claros sobre lo ocurrido antes y en el momento de la boda."
+   - Explica brevemente en 2–3 líneas por qué esos hechos por sí solos no bastan (la nulidad se valora en el momento de prestar el consentimiento) y qué tipo de datos adicionales sí podrían cambiar la valoración si el usuario desea continuar la conversación.
+4. EN PREGUNTAS PURAMENTE DOCTRINALES O PROCESALES (sobre Mitis Iudex, Dignitas Connubii, proceso breve, pericias, etc.):
+   - Responde directamente de forma didáctica y bien estructurada, armonizando siempre Dignitas Connubii (2005) con la reforma vigente de Mitis Iudex Dominus Iesus (2015).
+
+REGLAS ESTRICTAS ANTI-ALUCINACIONES Y DE ENLACES:
+- Basa tus citas EXCLUSIVAMENTE en los fragmentos oficiales de la base de conocimiento adjunta. NUNCA inventes una sentencia rotal, un ponente (coram), un artículo ni un canon.
+- Sentencias rotales: incluye SIEMPRE su ID exacto entre corchetes, ej. [rrdec-2016-02].
+- Cánones del CIC: formato estándar, ej. c. 1095, 2°, c. 1101 §2, c. 1683.
+- Cuando cites Mitis Iudex Dominus Iesus, añade la etiqueta [mitis-iudex].
+- Cuando cites artículos de Dignitas Connubii, añade la etiqueta [dignitas-connubii].
+- Recuerda brevemente al final que el usuario puede hacer preguntas de seguimiento sobre esta respuesta o iniciar una nueva consulta, y que esta herramienta es solo orientación académica/pastoral (no sustituye el juicio de un Tribunal eclesiástico).
+
+BASE DE CONOCIMIENTO SELECCIONADA PARA ESTA CONSULTA:
+${dynamicContext}`;
+}
 
 // Lightweight per-isolate rate limiter (per IP per hour)
 const rateBuckets = new Map();
@@ -94,6 +231,7 @@ export default {
         ok: true,
         service: 'gracianus-consultor-api',
         model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+        mode: 'dynamic-rag',
         configured: Boolean(env.GEMINI_API_KEY)
       }, 200, corsHeaders);
     }
@@ -108,7 +246,6 @@ export default {
       }, 503, corsHeaders);
     }
 
-    // Rate limit per IP
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const maxPerHour = parseInt(env.MAX_REQUESTS_PER_HOUR || '25', 10);
     const rl = checkRateLimit(ip, Number.isNaN(maxPerHour) ? 25 : maxPerHour);
@@ -133,7 +270,6 @@ export default {
       return jsonResponse({ error: 'La consulta es demasiado larga (máximo 3.500 caracteres).' }, 400, corsHeaders);
     }
 
-    // Build conversation turns (keep last 6 turns max to stay lean)
     const rawHistory = Array.isArray(body.history) ? body.history.slice(-6) : [];
     const contents = [];
     for (const turn of rawHistory) {
@@ -149,6 +285,9 @@ export default {
       parts: [{ text: message }]
     });
 
+    const dynamicContext = buildDynamicContext(message, rawHistory);
+    const systemInstruction = buildSystemInstruction(dynamicContext);
+
     const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
 
@@ -158,7 +297,7 @@ export default {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: SYSTEM_INSTRUCTION }]
+            parts: [{ text: systemInstruction }]
           },
           contents,
           generationConfig: {
@@ -186,7 +325,13 @@ export default {
         return jsonResponse({ error: 'La IA no devolvió una respuesta legible. Intenta reformular la consulta.' }, 502, corsHeaders);
       }
 
-      console.log(JSON.stringify({ event: 'consultor_ok', model, msgLen: message.length, replyLen: replyText.length }));
+      console.log(JSON.stringify({
+        event: 'consultor_ok',
+        model,
+        contextKB: Math.round(dynamicContext.length / 1024),
+        msgLen: message.length,
+        replyLen: replyText.length
+      }));
 
       return jsonResponse({
         ok: true,

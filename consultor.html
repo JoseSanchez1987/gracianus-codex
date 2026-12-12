@@ -257,6 +257,39 @@
       font-style: italic;
     }
 
+    .consultor-followup-bar {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--color-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.81rem;
+      color: var(--color-slate);
+      text-align: left;
+    }
+
+    .consultor-followup-reset {
+      font-family: var(--font-body);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--color-navy);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 100px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .consultor-followup-reset:hover {
+      background: var(--color-navy);
+      color: #FFFFFF;
+      border-color: var(--color-navy);
+    }
+
     /* --- Composer --- */
     .consultor-composer {
       border-top: 1px solid var(--color-border-light);
@@ -616,7 +649,7 @@
           <div class="consultor-composer-bar">
             <span class="consultor-meta-hint" id="consultorStatusHint">Base: CIC 1983 · Mitis Iudex · Dignitas Connubii · 41 sentencias RRDec</span>
             <div class="consultor-actions">
-              <button type="button" class="consultor-clear-btn" id="consultorClearBtn">Nueva consulta</button>
+              <button type="button" class="consultor-clear-btn" id="consultorClearBtn">🔄 Iniciar nueva consulta</button>
               <button type="submit" class="consultor-send-btn" id="consultorSendBtn">Consultar</button>
             </div>
           </div>

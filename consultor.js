@@ -126,6 +126,25 @@ document.addEventListener('DOMContentLoaded', () => {
     return div;
   }
 
+  const INITIAL_PLACEHOLDER = 'Describe el supuesto sin nombres reales (p. ej., antecedentes previos al consentimiento, intención de las partes, posibles anomalías o presiones)…';
+  const FOLLOWUP_PLACEHOLDER = 'Haz una pregunta de seguimiento sobre esta respuesta o aporta más datos del caso…';
+
+  function resetConsultation() {
+    history = [];
+    messagesEl.innerHTML = `
+      <div class="consultor-msg consultor-msg--model">
+        <h3>Nueva consulta iniciada</h3>
+        <p>Describe tu nuevo supuesto matrimonial anonimizado o pregunta procesal. Puedes seguir repreguntando sobre la respuesta que recibas o reiniciar desde cero cuando quieras.</p>
+      </div>
+    `;
+    if (inputEl) {
+      inputEl.value = '';
+      inputEl.placeholder = INITIAL_PLACEHOLDER;
+      inputEl.focus();
+    }
+    messagesEl.scrollTop = 0;
+  }
+
   async function sendQuery(text) {
     const trimmed = String(text || '').trim();
     if (!trimmed || isBusy) return;
@@ -155,9 +174,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      loadingEl.innerHTML = renderMarkdownReply(data.reply);
+      loadingEl.innerHTML = renderMarkdownReply(data.reply) + `
+        <div class="consultor-followup-bar">
+          <span>💬 Puedes seguir haciendo preguntas sobre este mismo caso aquí abajo, o empezar de cero:</span>
+          <button type="button" class="consultor-followup-reset" data-reset-chat="1">🔄 Iniciar nueva consulta</button>
+        </div>
+      `;
+      const inlineReset = loadingEl.querySelector('[data-reset-chat]');
+      if (inlineReset) {
+        inlineReset.addEventListener('click', resetConsultation);
+      }
+
       history.push({ role: 'user', text: trimmed });
       history.push({ role: 'model', text: data.reply });
+
+      if (inputEl) {
+        inputEl.placeholder = FOLLOWUP_PLACEHOLDER;
+      }
 
       if (statusHint && typeof data.remaining === 'number') {
         statusHint.textContent = `Modelo: ${data.model || 'Gemini Flash'} · Consultas restantes esta hora: ${data.remaining}`;
@@ -202,14 +235,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      history = [];
-      messagesEl.innerHTML = `
-        <div class="consultor-msg consultor-msg--model">
-          <h3>Nueva consulta iniciada</h3>
-          <p>Plantea tu supuesto canónico anonimizado y lo analizaré con base en el CIC 1983 y las sentencias rotales de Gracianus.</p>
-        </div>
-      `;
-    });
+    clearBtn.addEventListener('click', resetConsultation);
   }
 });
