@@ -230,9 +230,17 @@ export default {
       return jsonResponse({
         ok: true,
         service: 'gracianus-consultor-api',
-        model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-        mode: 'dynamic-rag',
-        configured: Boolean(env.GEMINI_API_KEY)
+        mode: 'dynamic-rag-failover',
+        models: {
+          gemini: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+          cerebras: env.CEREBRAS_MODEL || 'llama-3.3-70b',
+          mistral: env.MISTRAL_MODEL || 'mistral-small-latest'
+        },
+        providers: {
+          gemini: Boolean(env.GEMINI_API_KEY),
+          cerebras: Boolean(env.CEREBRAS_API_KEY),
+          mistral: Boolean(env.MISTRAL_API_KEY)
+        }
       }, 200, corsHeaders);
     }
 
@@ -240,9 +248,9 @@ export default {
       return jsonResponse({ error: 'Método no permitido. Usa POST /consultor.' }, 405, corsHeaders);
     }
 
-    if (!env.GEMINI_API_KEY) {
+    if (!env.GEMINI_API_KEY && !env.CEREBRAS_API_KEY && !env.MISTRAL_API_KEY) {
       return jsonResponse({
-        error: 'El servicio de IA aún no tiene configurada la clave GEMINI_API_KEY en Cloudflare.'
+        error: 'El servicio de IA aún no tiene ninguna clave configurada en Cloudflare.'
       }, 503, corsHeaders);
     }
 
@@ -271,77 +279,149 @@ export default {
     }
 
     const rawHistory = Array.isArray(body.history) ? body.history.slice(-6) : [];
-    const contents = [];
-    for (const turn of rawHistory) {
-      if (!turn || !turn.text) continue;
-      const role = turn.role === 'model' ? 'model' : 'user';
-      contents.push({
-        role,
-        parts: [{ text: String(turn.text).slice(0, 3500) }]
-      });
-    }
-    contents.push({
-      role: 'user',
-      parts: [{ text: message }]
-    });
-
     const dynamicContext = buildDynamicContext(message, rawHistory);
     const systemInstruction = buildSystemInstruction(dynamicContext);
 
-    const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    // Helper: call Gemini native REST API
+    async function callGemini() {
+      const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+      const contents = [];
+      for (const turn of rawHistory) {
+        if (!turn || !turn.text) continue;
+        contents.push({
+          role: turn.role === 'model' ? 'model' : 'user',
+          parts: [{ text: String(turn.text).slice(0, 3500) }]
+        });
+      }
+      contents.push({ role: 'user', parts: [{ text: message }] });
 
-    try {
-      const geminiRes = await fetch(endpoint, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemInstruction }]
-          },
+          systemInstruction: { parts: [{ text: systemInstruction }] },
           contents,
-          generationConfig: {
-            temperature: 0.25,
-            maxOutputTokens: 2048
-          }
+          generationConfig: { temperature: 0.25, maxOutputTokens: 2048 }
         })
       });
-
-      const geminiData = await geminiRes.json();
-
-      if (!geminiRes.ok) {
-        console.error(JSON.stringify({ event: 'gemini_error', status: geminiRes.status, detail: geminiData?.error?.message }));
-        return jsonResponse({
-          error: geminiData?.error?.message || 'Error al consultar la API de Gemini.'
-        }, geminiRes.status === 429 ? 429 : 502, corsHeaders);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: data?.error?.message || `Gemini HTTP ${res.status}` };
       }
-
-      const replyText = geminiData?.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || '')
-        .join('')
-        .trim();
-
-      if (!replyText) {
-        return jsonResponse({ error: 'La IA no devolvió una respuesta legible. Intenta reformular la consulta.' }, 502, corsHeaders);
-      }
-
-      console.log(JSON.stringify({
-        event: 'consultor_ok',
-        model,
-        contextKB: Math.round(dynamicContext.length / 1024),
-        msgLen: message.length,
-        replyLen: replyText.length
-      }));
-
-      return jsonResponse({
-        ok: true,
-        reply: replyText,
-        model,
-        remaining: rl.remaining
-      }, 200, corsHeaders);
-    } catch (err) {
-      console.error(JSON.stringify({ event: 'worker_exception', message: err?.message || String(err) }));
-      return jsonResponse({ error: 'Error interno al comunicar con el servicio de IA.' }, 500, corsHeaders);
+      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+      if (!text) return { ok: false, status: 502, error: 'Gemini devolvió respuesta vacía.' };
+      return { ok: true, reply: text, model, provider: 'gemini' };
     }
+
+    // Helper: call OpenAI-compatible chat completions (Cerebras or Mistral)
+    async function callOpenAICompat({ provider, url: apiUrl, apiKey, model }) {
+      const messages = [{ role: 'system', content: systemInstruction }];
+      for (const turn of rawHistory) {
+        if (!turn || !turn.text) continue;
+        messages.push({
+          role: turn.role === 'model' ? 'assistant' : 'user',
+          content: String(turn.text).slice(0, 3500)
+        });
+      }
+      messages.push({ role: 'user', content: message });
+
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.25,
+          max_tokens: 2048
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          ok: false,
+          status: res.status,
+          error: data?.error?.message || data?.message || `${provider} HTTP ${res.status}`
+        };
+      }
+      const text = String(data?.choices?.[0]?.message?.content || '').trim();
+      if (!text) return { ok: false, status: 502, error: `${provider} devolvió respuesta vacía.` };
+      return { ok: true, reply: text, model, provider };
+    }
+
+    // Failover chain: Gemini -> Cerebras -> Mistral
+    const attempts = [];
+    if (env.GEMINI_API_KEY) {
+      attempts.push({ name: 'gemini', run: callGemini });
+    }
+    if (env.CEREBRAS_API_KEY) {
+      attempts.push({
+        name: 'cerebras',
+        run: () => callOpenAICompat({
+          provider: 'cerebras',
+          url: 'https://api.cerebras.ai/v1/chat/completions',
+          apiKey: env.CEREBRAS_API_KEY,
+          model: env.CEREBRAS_MODEL || 'llama-3.3-70b'
+        })
+      });
+    }
+    if (env.MISTRAL_API_KEY) {
+      attempts.push({
+        name: 'mistral',
+        run: () => callOpenAICompat({
+          provider: 'mistral',
+          url: 'https://api.mistral.ai/v1/chat/completions',
+          apiKey: env.MISTRAL_API_KEY,
+          model: env.MISTRAL_MODEL || 'mistral-small-latest'
+        })
+      });
+    }
+
+    let lastErr = { status: 502, error: 'Ningún proveedor de IA respondió.' };
+    for (const attempt of attempts) {
+      try {
+        const result = await attempt.run();
+        if (result.ok) {
+          console.log(JSON.stringify({
+            event: 'consultor_ok',
+            provider: result.provider,
+            model: result.model,
+            contextKB: Math.round(dynamicContext.length / 1024),
+            msgLen: message.length,
+            replyLen: result.reply.length
+          }));
+          return jsonResponse({
+            ok: true,
+            reply: result.reply,
+            model: result.model,
+            provider: result.provider,
+            remaining: rl.remaining
+          }, 200, corsHeaders);
+        }
+        lastErr = result;
+        console.warn(JSON.stringify({
+          event: 'provider_fallback',
+          failedProvider: attempt.name,
+          status: result.status,
+          detail: result.error
+        }));
+      } catch (err) {
+        lastErr = { status: 502, error: err?.message || String(err) };
+        console.warn(JSON.stringify({
+          event: 'provider_exception',
+          failedProvider: attempt.name,
+          detail: lastErr.error
+        }));
+      }
+    }
+
+    return jsonResponse({
+      error: lastErr.status === 429
+        ? 'Se alcanzó temporalmente el límite de consultas gratuitas en todos los proveedores configurados. Intenta de nuevo en unos minutos.'
+        : (lastErr.error || 'No se pudo obtener respuesta de los proveedores de IA.')
+    }, lastErr.status === 429 ? 429 : 502, corsHeaders);
   }
 };
