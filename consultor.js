@@ -131,6 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function resetConsultation() {
     history = [];
+    if (clearBtn) clearBtn.style.display = 'none';
     messagesEl.innerHTML = `
       <div class="consultor-msg consultor-msg--model">
         <h3>Nueva consulta iniciada</h3>
@@ -152,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     isBusy = true;
     sendBtn.disabled = true;
     inputEl.value = '';
+    if (clearBtn) clearBtn.style.display = '';
 
     appendMessage('user', escapeHtml(trimmed).replace(/\n/g, '<br>'));
     const loadingEl = appendMessage('model', '<span class="consultor-loading">Analizando cánones del CIC y jurisprudencia rotal…</span>');
