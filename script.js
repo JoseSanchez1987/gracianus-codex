@@ -167,6 +167,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderCodexSplitView();
 
+    // Deep-link support: ./index.html?canon=1095 (e.g. from Jurisprudencia Rotal)
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const canonParam = parseInt(urlParams.get('canon') || '', 10);
+      if (!Number.isNaN(canonParam) && canonMap.has(canonParam)) {
+        showCanonDetail(canonParam);
+      }
+    } catch (e) {}
+
     if (searchInput && searchInput.value.trim()) {
       performSearch();
     }
@@ -325,6 +334,20 @@ document.addEventListener('DOMContentLoaded', () => {
     return prefix + latinText.slice(start, end).trim() + suffix;
   }
 
+  // Cánones con sentencias en el módulo de Jurisprudencia Rotal (RRDec 2012–2016, selección curada)
+  const ROTAL_CANON_COUNTS = {
+    1055: 10, 1056: 9, 1083: 1, 1084: 1, 1085: 1, 1086: 1,
+    1095: 11, 1097: 4, 1098: 3, 1101: 19, 1102: 4, 1103: 3,
+    1108: 3, 1156: 3, 1161: 3, 1620: 3, 1622: 3, 1644: 3, 1671: 3
+  };
+
+  function buildRotalLinkHtml(canonNum, stopProp = false) {
+    const count = ROTAL_CANON_COUNTS[Number(canonNum)];
+    if (!count) return '';
+    const onClickAttr = stopProp ? ' onclick="event.stopPropagation();"' : '';
+    return ` <a href="./jurisprudencia.html?canon=${canonNum}" class="enlace-interpretacion"${onClickAttr} style="display: inline-block; margin-top: 8px; padding: 4px 9px; background-color: #f4f6f9; color: #2C3E5A; border-radius: 5px; font-size: 0.82em; text-decoration: none; border: 1px solid #cbd5e1;">⚖ Jurisprudencia Rotal (${count})</a>`;
+  }
+
   /**
    * Reutiliza exactamente el diseño de tarjeta de búsqueda estabilizado
    * tanto para la lectura por árbol como para los resultados de búsqueda.
@@ -358,6 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const interpLinkHtml = canon.tiene_interpretacion
       ? `<a href="interpretaciones.html?canon=${canon.numero}" class="enlace-interpretacion" onclick="event.stopPropagation();" style="display: inline-block; margin-top: 8px; padding: 4px 8px; background-color: #f1f5f9; color: #1e293b; border-radius: 5px; font-size: 0.82em; text-decoration: none; border: 1px solid #cbd5e1;">◂ Ver Interpretación Auténtica</a>`
       : '';
+    const rotalLinkHtml = buildRotalLinkHtml(canon.numero, true);
 
     return `
       <div class="search-result-item canon-card" data-canon="${canon.numero}" role="button" tabindex="0">
@@ -370,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="search-result-excerpt canon-texto"${queryAttr}>${bodyHtml}</div>
           ${latinSnippetHtml}
           <button type="button" class="btn-copiar-cita" onclick="copiarCitaCanon(this)" style="display: inline-block; margin-top: 10px; padding: 5px 10px; background-color: #f1f5f9; color: #1e293b; border-radius: 5px; font-size: 0.85em; border: 1px solid #cbd5e1; cursor: pointer;">📋 Copiar Cita</button>
-          ${interpLinkHtml}
+          ${interpLinkHtml}${rotalLinkHtml}
           ${tagsHtml ? `<div class="search-result-tags">${tagsHtml}</div>` : ''}
         </div>
       </div>
@@ -964,7 +988,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const interpBtnHtml = canon.tiene_interpretacion
         ? ` <a href="interpretaciones.html?canon=${canon.numero}" class="enlace-interpretacion" style="display: inline-block; margin-top: 10px; padding: 5px 10px; background-color: #f1f5f9; color: #1e293b; border-radius: 5px; font-size: 0.85em; text-decoration: none; border: 1px solid #cbd5e1;">◂ Ver Interpretación Auténtica</a>`
         : '';
-      interpContainer.innerHTML = copyBtnHtml + interpBtnHtml;
+      const rotalBtnHtml = buildRotalLinkHtml(canon.numero, false);
+      interpContainer.innerHTML = copyBtnHtml + interpBtnHtml + rotalBtnHtml;
     }
 
     // Update navigation controls (Previous / Next)

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracianus-v25';
+const CACHE_NAME = 'gracianus-v31';
 
 // Relative URLs resolved against sw.js scope (works both in local dev and GitHub Pages subdirectory).
 const SCOPE_URL = './';
@@ -16,6 +16,10 @@ const urlsToCache = [
   './temas_data.js',
   './pe_data.js',
   './praedicate_evangelium.json',
+  './jurisprudencia.html',
+  './jurisprudencia.js',
+  './jurisprudencia_rotal_data.js',
+  './assets/data/jurisprudencia_rotal.json',
   './esquemas.html',
   './formularios.html',
   './interpretaciones.html',
