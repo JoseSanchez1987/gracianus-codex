@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracianus-v31';
+const CACHE_NAME = 'gracianus-v34';
 
 // Relative URLs resolved against sw.js scope (works both in local dev and GitHub Pages subdirectory).
 const SCOPE_URL = './';
@@ -20,6 +20,8 @@ const urlsToCache = [
   './jurisprudencia.js',
   './jurisprudencia_rotal_data.js',
   './assets/data/jurisprudencia_rotal.json',
+  './consultor.html',
+  './consultor.js',
   './esquemas.html',
   './formularios.html',
   './interpretaciones.html',
@@ -71,8 +73,8 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
 
-  // Skip tracking / analytics scripts
-  if (url.hostname.includes('tail40fd36.ts.net')) return;
+  // Skip tracking / analytics & Consultor IA Worker API requests
+  if (url.hostname.includes('tail40fd36.ts.net') || url.hostname.endsWith('.workers.dev') || url.hostname === 'api.gracianus.org') return;
 
   // Strategy 1: Data files (.json) -> Stale-While-Revalidate with Cache Fallback
   // Ensures offline access is instant while keeping data fresh when online

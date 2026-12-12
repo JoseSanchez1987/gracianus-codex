@@ -7,3 +7,7 @@ Respaldos-antiguos json/
 
 # Reglas locales del agente
 GEMINI.md
+
+# Cloudflare Worker / Node build caches
+.wrangler/
+node_modules/

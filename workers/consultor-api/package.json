@@ -1,0 +1,11 @@
+{
+  "name": "gracianus-consultor-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker para el Consultor de Nulidad Matrimonial de Gracianus (Gemini API)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret": "wrangler secret put GEMINI_API_KEY"
+  }
+}
